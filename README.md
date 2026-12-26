@@ -129,7 +129,7 @@ learning rate 0.001, and a cosine schedule. The objective is next-state MSE.
 The final checkpoint is used without test-based model selection. To continue
 an interrupted run, repeat the training command with `--resume`.
 
-Run seeds `0, 1, 2, 3, 4` separately. On a POSIX shell:
+Run seeds `0, 1, 2, 3, 4` separately (the ten-seed controls use seeds 0–9). On a POSIX shell:
 
 ```bash
 for seed in 0 1 2 3 4; do
@@ -189,6 +189,47 @@ components decrease from 0.335 to 0.257 and from 0.940 to 0.566, respectively.
 squared-norm ratio, and the normalized field inner product. Definitions and
 aggregation are documented in [reproduction notes](docs/REPRODUCIBILITY.md).
 Recorded figure values are in [the KS data](results/paper/ks_endpoint_phase_values.csv).
+
+## Accelerated inference
+
+`sgno.fast_inference` contains the fixed-weight implementation timed in the paper.
+It keeps the architecture, trained weights, and FP32 precision. The `fused` level
+needs an NVIDIA GPU and Triton (`python -m pip install -e ".[fast]"`).
+
+```python
+from sgno.fast_inference import accelerate
+
+predictor = accelerate(model.cuda().eval(), x, level="fused")  # x: (batch, 1, *grid)
+with torch.no_grad():
+    y = predictor(x).clone()  # the output buffer is reused by the next call
+```
+
+Milliseconds per step on an H100 80GB, batch size 1, FP32 with TF32 disabled:
+
+| Implementation | Grid | SGNO | FNO | IS-FNO(1) |
+|---|---|---:|---:|---:|
+| Plain PyTorch modules | 160 | 12.41 | 0.776 | 2.974 |
+| | 64 × 64 | 24.51 | 1.130 | 3.405 |
+| | 32³ | 10.88 | 1.854 | not evaluated |
+| Cached constants and CUDA graph | 160 | 0.375 | 0.111 | 0.239 |
+| | 64 × 64 | 0.649 | 0.148 | 0.296 |
+| | 32³ | 0.438 | 0.293 | not evaluated |
+| Fused kernels (paper table) | 160 | 0.0742 | 0.0700 | 0.2200 |
+| | 64 × 64 | 0.1172 | 0.0782 | 0.2816 |
+| | 32³ | 0.1689 | 0.1610 | not evaluated |
+
+At the last level, SGNO additionally replaces the FFTs of its 1D and 2D correction
+layers by truncated DFTs over the retained modes; FNO and IS-FNO keep FFTs. The
+relative cost of the methods therefore depends on the implementation. Models are
+matched by real-valued parameter count.
+
+```bash
+python scripts/benchmark_inference.py --ndim 2 --checkpoint runs/kolm2d/seed0/checkpoint.pt
+```
+
+The script times SGNO and FNO and checks every accelerated output against the
+original model. IS-FNO is not vendored; its values are in
+[the timing records](results/paper/inference_timing.csv).
 
 ## Additional resolution-transfer study
 

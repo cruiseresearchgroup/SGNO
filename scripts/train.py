@@ -28,7 +28,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--task", required=True)
-    p.add_argument("--seed", type=int, choices=range(5), default=0)
+    p.add_argument("--seed", type=int, choices=range(10), default=0)
     p.add_argument("--corrector", choices=["sgno", "fno"], default="sgno")
     p.add_argument(
         "--outer",

@@ -9,6 +9,7 @@
 | Main comparison and component studies | `results/main_comparison.tex`, `results/main_ablation.tex`, `results/paper/` |
 | Long-horizon prediction | `scripts/evaluate.py`, `metrics.py`, `assets/long_horizon.png` |
 | KS amplitude/phase, norm and correlation diagnostics | `metrics.field_diagnostics`, `assets/ks_accuracy.png`, `results/paper/ks_*` |
+| Inference timing | `sgno.fast_inference`, `scripts/benchmark_inference.py`, `results/paper/inference_timing.csv` |
 | Additional resolution study | `resolution.FrozenGridPredictor`, `docs/RESOLUTION_TRANSFER.md` |
 
 The README uses the final overview and architecture diagrams, the KdV qualitative

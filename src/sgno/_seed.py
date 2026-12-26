@@ -14,8 +14,8 @@ from sgno._consistency import HighFrequencyConsistentSGNO
 
 
 def build_model(ndim, seed=0):
-    if ndim not in SPATIAL_SIZES or seed not in range(5):
-        raise ValueError("Frozen model, fixed confirmation seeds 0 through 4")
+    if ndim not in SPATIAL_SIZES or seed not in range(10):
+        raise ValueError("Frozen model, fixed confirmation seeds 0 through 9")
     base = build_reference(ndim, seed)
     complete = CompleteUpdateSGNO(base, ndim)
     residual = HighFrequencyConsistentSGNO(complete, ndim)
